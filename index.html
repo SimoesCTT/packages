@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimoesCTT packages — author-published RPM repository</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; }
+  code, pre { background: #f0f0f0; border-radius: 4px; }
+  code { padding: 0.1em 0.3em; }
+  pre { padding: 1rem; overflow-x: auto; }
+  .warn { border: 1px solid #c90; background: #fff8e6; padding: 0.75rem 1rem; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>SimoesCTT packages</h1>
+<p>Americo Simoes' own RPM repository for his Linux software — built by
+GitHub Actions from the specs in
+<a href="https://github.com/SimoesCTT/packages">SimoesCTT/packages</a> and
+published here. No Copr, no OBS, no distro middleman: author to user.</p>
+
+<h2>Install (Fedora / RHEL-family, dnf)</h2>
+<pre>sudo curl -o /etc/yum.repos.d/simoesctt.repo \
+  https://simoesctt.github.io/packages/simoesctt.repo
+sudo dnf install ferrilint unic tesseract-ctt</pre>
+
+<h2>Install (openSUSE, zypper)</h2>
+<pre>sudo zypper addrepo -f https://simoesctt.github.io/packages/rpm/ simoesctt
+sudo zypper refresh
+sudo zypper install ferrilint unic tesseract-ctt</pre>
+<p>RPMs are built on Fedora; most install on openSUSE too, but dependency
+names can differ (notably retro-audio-engine).</p>
+
+<div class="warn">
+<strong>Signing status: unsigned for now.</strong> Until the author adds a
+GPG signing key to the build workflow, packages and repo metadata are not
+signed and <code>simoesctt.repo</code> sets <code>gpgcheck=0</code>. The
+workflow starts signing automatically once the key secret exists. Verify
+what you install accordingly.
+</div>
+
+<h2>RPMs in the current publish</h2>
+<!--BUILT_RPMS-->
+<p>Repository metadata: <a href="rpm/repodata/repomd.xml">rpm/repodata/repomd.xml</a></p>
+
+<h2>Licence</h2>
+<p>Source-available, not open source. Individuals may use this software
+freely, including on Linux. <strong>Linux distributions (including Fedora,
+Copr and openSUSE) must obtain the author's prior written permission</strong>
+to package or redistribute it; this author-published repository grants no
+distro redistribution rights. See
+<a href="https://github.com/SimoesCTT/packages/blob/main/LICENSING.md">LICENSING.md</a>.</p>
+</body>
+</html>
