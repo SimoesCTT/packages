@@ -29,9 +29,9 @@ sudo dnf install ferrilint unic tesseract-ctt
 name=SimoesCTT packages (author-published, source-available)
 baseurl=https://simoesctt.github.io/packages/rpm/
 enabled=1
-gpgcheck=0
-repo_gpgcheck=0
-#gpgkey=https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt
 ```
 
 ### openSUSE (zypper)
@@ -49,17 +49,19 @@ requires `game-music-emu`/`alsa-lib` under Fedora names).
 ### Debian / Ubuntu (apt)
 
 ```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -o /etc/apt/keyrings/simoesctt.gpg \
+  https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg
 sudo curl -o /etc/apt/sources.list.d/simoesctt.list \
   https://simoesctt.github.io/packages/simoesctt.list
 sudo apt update
 sudo apt install ferrilint unic tesseract-ctt
 ```
 
-[`simoesctt.list`](simoesctt.list) contains (unsigned for now, hence
-`trusted=yes` — see Signing):
+[`simoesctt.list`](simoesctt.list) contains:
 
 ```
-deb [trusted=yes] https://simoesctt.github.io/packages/deb stable main
+deb [signed-by=/etc/apt/keyrings/simoesctt.gpg] https://simoesctt.github.io/packages/deb stable main
 ```
 
 DEBs are built on Ubuntu (amd64; header/crate packages are `arch: all`).
@@ -103,39 +105,33 @@ Tesseract CTT's bundled reference C code stays GPL-2.0-or-later;
 vendored/third-party material keeps its own terms. See
 [LICENSING.md](LICENSING.md).
 
-## Signing status: UNSIGNED (for now)
+## Signing: GPG-signed
 
-Until a signing key is added, RPMs, DEBs and repo metadata are **not
-GPG-signed**: `simoesctt.repo` honestly sets `gpgcheck=0` /
-`repo_gpgcheck=0` and `simoesctt.list` sets `trusted=yes`. The workflow
-already contains the signing steps and activates them automatically when
-the secret exists — no workflow edit needed.
+Every RPM, the RPM repository metadata (`repomd.xml`), and the apt
+repository metadata (`InRelease` + `Release.gpg`) are GPG-signed with the
+author's repo-signing key:
 
-### Adding the signing key (Americo)
+- **Americo Simoes &lt;amexsimoes@gmail.com&gt;** (RSA-4096, sign-only,
+  no expiry)
+- Fingerprint: `DDFF 045D EC97 2C14 B118 F5CE F3A0 A3EA B848 1841`
+- Public key (armored): [`RPM-GPG-KEY-simoesctt`](RPM-GPG-KEY-simoesctt),
+  also published at
+  https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt
+- Apt keyring (dearmored):
+  [`simoesctt-archive-keyring.gpg`](simoesctt-archive-keyring.gpg), also at
+  https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg
 
-Use a dedicated repo-signing key (a passphrase-less key is simplest for CI;
-if you set a passphrase, also add it as the `GPG_PASSPHRASE` secret):
+`simoesctt.repo` sets `gpgcheck=1` + `repo_gpgcheck=1` with the `gpgkey=`
+URL above; `simoesctt.list` uses
+`signed-by=/etc/apt/keyrings/simoesctt.gpg` (install the keyring first —
+see the apt instructions above). Users who installed the earlier unsigned
+`.repo`/`.list` files should re-download them.
 
-```sh
-gpg --quick-generate-key "SimoesCTT packages <you@example.com>" rsa4096 sign never
-gpg --armor --export-secret-keys "SimoesCTT packages"   # copy this output
-```
-
-Then in this repo: **Settings → Secrets and variables → Actions → New
-repository secret**, name `GPG_PRIVATE_KEY`, paste the exported private key.
-Re-run the workflow (Actions → *Build RPM + DEB repos…* → *Run workflow*).
-From that publish on, the workflow signs every RPM, signs `repomd.xml`,
-signs the apt `Release` (`InRelease` + `Release.gpg`), publishes the public
-key at `https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt` and the
-dearmored apt keyring at
-`https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg`,
-flips the published `simoesctt.repo` to `gpgcheck=1` + `repo_gpgcheck=1`
-with the `gpgkey=` line enabled, and flips `simoesctt.list` to
-`signed-by=/etc/apt/keyrings/simoesctt.gpg` (apt users then also run
-`sudo curl -o /etc/apt/keyrings/simoesctt.gpg
-https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg`).
-Users who already installed the unsigned `.repo`/`.list` files should
-re-download them after the first signed publish.
+The private key lives only in this repo's Actions secrets
+(`GPG_PRIVATE_KEY` + `GPG_PASSPHRASE`); the workflow imports it on the
+ephemeral runner, signs, and publishes the public key alongside the repo.
+DEB packages themselves are not individually signed (standard apt practice
+is signed metadata, which is what `InRelease` provides).
 
 ## How it builds
 
@@ -191,7 +187,6 @@ Build notes / honest limits:
 
 ## Next steps
 
-- **GPG signing key** (above) — the main trust gap right now.
 - **arm64 DEBs/RPMs** — currently amd64/x86_64 only.
 - Add `README.md`/`LICENSING.md` to `chronos-pulse` and
   `drm-vblank-monitor` upstream and restore their `%doc` lines.
