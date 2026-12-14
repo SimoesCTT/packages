@@ -240,6 +240,8 @@ jobs:
         run: |
           mkdir -p site/rpm site/deb/pool/main
           cp index.html simoesctt.repo simoesctt.list site/
+          cp RPM-GPG-KEY-simoesctt site/ 2>/dev/null || true
+          cp simoesctt-archive-keyring.gpg site/deb/ 2>/dev/null || true
 
       - name: Download built RPMs
         uses: actions/download-artifact@v4
@@ -260,6 +262,7 @@ jobs:
       - name: Sign RPMs (only if GPG_PRIVATE_KEY secret is set)
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           if [ -z "$GPG_PRIVATE_KEY" ]; then
             echo "::warning::No GPG_PRIVATE_KEY secret — publishing UNSIGNED repo. See README 'Signing'."
@@ -267,6 +270,16 @@ jobs:
             exit 0
           fi
           printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          if [ -n "$GPG_PASSPHRASE" ]; then
+            # Preset the passphrase in gpg-agent so rpmsign (which cannot
+            # prompt in CI) can sign with the passphrase-protected key.
+            mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+            echo allow-preset-passphrase >> ~/.gnupg/gpg-agent.conf
+            gpg-connect-agent reloadagent /bye || true
+            KEYGRIP=$(gpg --list-secret-keys --with-keygrip --with-colons | awk -F: '/^grp/{print $10; exit}')
+            PRESET=$(command -v gpg-preset-passphrase || ls /usr/libexec/gpg-preset-passphrase /usr/lib/gnupg/gpg-preset-passphrase /usr/lib/gnupg2/gpg-preset-passphrase 2>/dev/null | head -1)
+            printf '%s' "$GPG_PASSPHRASE" | "$PRESET" --preset "$KEYGRIP"
+          fi
           KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
           echo "Signing with key $KEYID"
           gpg --batch --armor --export "$KEYID" > site/RPM-GPG-KEY-simoesctt
