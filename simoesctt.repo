@@ -1,0 +1,10 @@
+[simoesctt]
+name=SimoesCTT packages (author-published, source-available)
+baseurl=https://simoesctt.github.io/packages/rpm/
+enabled=1
+# UNSIGNED until the author adds a GPG signing key (see README "Signing").
+# The publish workflow flips these to 1 and enables gpgkey automatically
+# on the first signed publish.
+gpgcheck=0
+repo_gpgcheck=0
+#gpgkey=https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt
