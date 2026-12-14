@@ -32,7 +32,10 @@ sudo zypper install ferrilint unic tesseract-ctt</pre>
 names can differ (notably retro-audio-engine).</p>
 
 <h2>Install (Debian / Ubuntu, apt)</h2>
-<pre>sudo curl -o /etc/apt/sources.list.d/simoesctt.list \
+<pre>sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -o /etc/apt/keyrings/simoesctt.gpg \
+  https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg
+sudo curl -o /etc/apt/sources.list.d/simoesctt.list \
   https://simoesctt.github.io/packages/simoesctt.list
 sudo apt update
 sudo apt install ferrilint unic tesseract-ctt</pre>
@@ -41,12 +44,14 @@ Most install on Debian too, but dependency names can differ (notably
 retro-audio-engine).</p>
 
 <div class="warn">
-<strong>Signing status: unsigned for now.</strong> Until the author adds a
-GPG signing key to the build workflow, packages and repo metadata are not
-signed, <code>simoesctt.repo</code> sets <code>gpgcheck=0</code> and
-<code>simoesctt.list</code> sets <code>trusted=yes</code>. The
-workflow starts signing automatically once the key secret exists. Verify
-what you install accordingly.
+<strong>GPG-signed.</strong> RPMs and both repositories' metadata are signed
+by Americo Simoes &lt;amexsimoes@gmail.com&gt;, fingerprint
+<code>DDFF 045D EC97 2C14 B118 F5CE F3A0 A3EA B848 1841</code>. Public key:
+<a href="RPM-GPG-KEY-simoesctt">RPM-GPG-KEY-simoesctt</a> ·
+apt keyring: <a href="deb/simoesctt-archive-keyring.gpg">simoesctt-archive-keyring.gpg</a>.
+<code>simoesctt.repo</code> verifies with <code>gpgcheck=1</code>;
+<code>simoesctt.list</code> uses <code>signed-by</code> (install the keyring
+first, as above).
 </div>
 
 <h2>RPMs in the current publish</h2>
