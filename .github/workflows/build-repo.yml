@@ -286,8 +286,10 @@ jobs:
           gpg --batch --export "$KEYID" > site/deb/simoesctt-archive-keyring.gpg
           sed -i 's|\[trusted=yes\]|[signed-by=/etc/apt/keyrings/simoesctt.gpg]|' \
             site/simoesctt.list
-          for rpm in site/rpm/*.rpm; do
-            [ -e "$rpm" ] || continue
+          # RPM artifacts land in arch subdirs (site/rpm/x86_64/, ...),
+          # so search recursively — a top-level glob would sign nothing.
+          find site/rpm -name '*.rpm' -print0 | while IFS= read -r -d '' rpm; do
+            echo "Signing $rpm"
             rpmsign --define "_gpg_name $KEYID" --addsign "$rpm"
           done
           # Flip the published .repo file to verified mode.
@@ -337,7 +339,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os
-          rpms = sorted(os.path.basename(p) for p in glob.glob("site/rpm/*.rpm"))
+          rpms = sorted(os.path.basename(p) for p in glob.glob("site/rpm/**/*.rpm", recursive=True))
           debs = sorted(os.path.basename(p) for p in glob.glob("site/deb/pool/main/*.deb"))
           expected = ["ferrilint","unic","tesseract-ctt","constantine","copperlist",
                       "the-level","reach","thelevel-rs","drm-vblank-monitor",
