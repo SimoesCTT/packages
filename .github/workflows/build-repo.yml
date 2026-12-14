@@ -76,7 +76,9 @@ jobs:
         # (/dev/dri/renderD128) that CI does not have; upstream CI runs
         # the test suites. This job verifies compilation + packaging.
         run: |
-          rpmbuild --nodeps --nocheck -bb \
+          # _topdir explicit: Actions sets HOME=/github/home in container
+          # jobs, so rpmbuild's default ~/rpmbuild would miss our SOURCES.
+          rpmbuild --define "_topdir /root/rpmbuild" --nodeps --nocheck -bb \
             "/root/rpmbuild/SPECS/${{ matrix.package }}.spec"
           find /root/rpmbuild/RPMS -name '*.rpm' -exec ls -lh {} \;
 
