@@ -105,6 +105,9 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 /tmp/build.log >> "$GITHUB_STEP_SUMMARY" || true
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+            # Also surface key error lines as annotations (visible via API/UI)
+            { grep -iE 'error|failed|no such|not found|cannot' /tmp/build.log | tail -n 12; tail -n 3 /tmp/build.log; } \
+              | while IFS= read -r line; do echo "::error::${line//%/%25}"; done || true
           fi
 
   publish:
