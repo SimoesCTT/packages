@@ -1,0 +1,6 @@
+# SimoesCTT packages (author-published, source-available)
+# UNSIGNED until the author adds a GPG signing key (see README "Signing").
+# trusted=yes is required while unsigned; the publish workflow flips this
+# to signed-by=/etc/apt/keyrings/simoesctt.gpg automatically on the first
+# signed publish (download the keyring first, see README).
+deb [trusted=yes] https://simoesctt.github.io/packages/deb stable main

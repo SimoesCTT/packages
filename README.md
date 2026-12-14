@@ -1,11 +1,13 @@
 # SimoesCTT packages
 
 Americo Simoes' central, author-published package repository. GitHub Actions
-builds RPMs from the specs in [`specs/`](specs/), generates `createrepo`
-metadata, and publishes a dnf/zypper repository to GitHub Pages:
+builds RPMs from the specs in [`specs/`](specs/) and DEBs from
+[`deb/packages.json`](deb/packages.json), generates `createrepo` + apt
+metadata, and publishes dnf/zypper and apt repositories to GitHub Pages:
 
-**https://simoesctt.github.io/packages/** — repo base URL
-`https://simoesctt.github.io/packages/rpm/`
+**https://simoesctt.github.io/packages/** — RPM base URL
+`https://simoesctt.github.io/packages/rpm/`, apt base URL
+`https://simoesctt.github.io/packages/deb/`
 
 This replaces Copr/OBS for these projects: no distro build service, no
 distro gatekeepers — this repo needs nobody's permission.
@@ -44,6 +46,29 @@ RPMs are built in a Fedora container. Most install cleanly on openSUSE too;
 dependency names can differ for a few (notably `retro-audio-engine`, which
 requires `game-music-emu`/`alsa-lib` under Fedora names).
 
+### Debian / Ubuntu (apt)
+
+```sh
+sudo curl -o /etc/apt/sources.list.d/simoesctt.list \
+  https://simoesctt.github.io/packages/simoesctt.list
+sudo apt update
+sudo apt install ferrilint unic tesseract-ctt
+```
+
+[`simoesctt.list`](simoesctt.list) contains (unsigned for now, hence
+`trusted=yes` — see Signing):
+
+```
+deb [trusted=yes] https://simoesctt.github.io/packages/deb stable main
+```
+
+DEBs are built on Ubuntu (amd64; header/crate packages are `arch: all`).
+Most install cleanly on Debian too; dependency names can differ for a few
+(notably `retro-audio-engine`: `libasound2t64 | libasound2`, `libgme0`).
+Package names match the RPM names, except `thelevel-rs` ships as
+`thelevel-rs` (crate source under `/usr/share/cargo/registry/`) and
+`phase-forge` is a single DEB including its crate sources.
+
 ## Packages
 
 | Package | Version | Upstream | What it is |
@@ -80,10 +105,11 @@ vendored/third-party material keeps its own terms. See
 
 ## Signing status: UNSIGNED (for now)
 
-Until a signing key is added, RPMs and repo metadata are **not GPG-signed**,
-and `simoesctt.repo` honestly sets `gpgcheck=0` / `repo_gpgcheck=0`. The
-workflow already contains the signing steps and activates them automatically
-when the secret exists — no workflow edit needed.
+Until a signing key is added, RPMs, DEBs and repo metadata are **not
+GPG-signed**: `simoesctt.repo` honestly sets `gpgcheck=0` /
+`repo_gpgcheck=0` and `simoesctt.list` sets `trusted=yes`. The workflow
+already contains the signing steps and activates them automatically when
+the secret exists — no workflow edit needed.
 
 ### Adding the signing key (Americo)
 
@@ -97,13 +123,19 @@ gpg --armor --export-secret-keys "SimoesCTT packages"   # copy this output
 
 Then in this repo: **Settings → Secrets and variables → Actions → New
 repository secret**, name `GPG_PRIVATE_KEY`, paste the exported private key.
-Re-run the workflow (Actions → *Build RPM repo…* → *Run workflow*). From
-that publish on, the workflow signs every RPM, signs `repomd.xml`, publishes
-the public key at `https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt`,
-and flips the published `simoesctt.repo` to `gpgcheck=1` +
-`repo_gpgcheck=1` with the `gpgkey=` line enabled. Users who already
-installed the unsigned `.repo` file should re-download it after the first
-signed publish.
+Re-run the workflow (Actions → *Build RPM + DEB repos…* → *Run workflow*).
+From that publish on, the workflow signs every RPM, signs `repomd.xml`,
+signs the apt `Release` (`InRelease` + `Release.gpg`), publishes the public
+key at `https://simoesctt.github.io/packages/RPM-GPG-KEY-simoesctt` and the
+dearmored apt keyring at
+`https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg`,
+flips the published `simoesctt.repo` to `gpgcheck=1` + `repo_gpgcheck=1`
+with the `gpgkey=` line enabled, and flips `simoesctt.list` to
+`signed-by=/etc/apt/keyrings/simoesctt.gpg` (apt users then also run
+`sudo curl -o /etc/apt/keyrings/simoesctt.gpg
+https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg`).
+Users who already installed the unsigned `.repo`/`.list` files should
+re-download them after the first signed publish.
 
 ## How it builds
 
@@ -129,11 +161,16 @@ Instead, [`sources.json`](sources.json) is the manifest and
    `retro-audio-engine` use `%autosetup -c` and want files at the tarball
    root.
 
-Each package builds in its own matrix job inside a `fedora:latest`
-container, so **one package failing never blocks the others**: the publish
-job always runs, publishes whatever built, and its step summary lists which
-packages are missing from that publish. Check the Actions tab for per-package
-logs.
+Each RPM builds in its own matrix job inside a `fedora:latest` container;
+each DEB builds in its own matrix job on an Ubuntu runner
+([`scripts/build-deb.py`](scripts/build-deb.py) mirrors the spec
+`%build`/`%install`/`%files` from [`deb/packages.json`](deb/packages.json),
+ships upstream `LICENSE` as the Debian copyright file, and
+[`scripts/apt-metadata.py`](scripts/apt-metadata.py) generates the apt
+`Packages`/`Release` metadata). **One package failing never blocks the
+others**: the publish job always runs, publishes whatever built (RPM and
+DEB), and its step summary lists which packages are missing from that
+publish. Check the Actions tab for per-package logs.
 
 Build notes / honest limits:
 
@@ -155,9 +192,7 @@ Build notes / honest limits:
 ## Next steps
 
 - **GPG signing key** (above) — the main trust gap right now.
-- **DEB repository** for Debian/Ubuntu: same matrix idea with
-  `dpkg-buildpackage`/cargo-deb or fpm, `apt-ftparchive` metadata, published
-  under `deb/` on the same Pages site. Not implemented yet.
+- **arm64 DEBs/RPMs** — currently amd64/x86_64 only.
 - Add `README.md`/`LICENSING.md` to `chronos-pulse` and
   `drm-vblank-monitor` upstream and restore their `%doc` lines.
 - Optionally pin upstream commits/tags in `sources.json` for reproducible

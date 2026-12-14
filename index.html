@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SimoesCTT packages — author-published RPM repository</title>
+<title>SimoesCTT packages — author-published RPM + DEB repository</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; }
   code, pre { background: #f0f0f0; border-radius: 4px; }
@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>SimoesCTT packages</h1>
-<p>Americo Simoes' own RPM repository for his Linux software — built by
+<p>Americo Simoes' own RPM + DEB repository for his Linux software — built by
 GitHub Actions from the specs in
 <a href="https://github.com/SimoesCTT/packages">SimoesCTT/packages</a> and
 published here. No Copr, no OBS, no distro middleman: author to user.</p>
@@ -31,10 +31,20 @@ sudo zypper install ferrilint unic tesseract-ctt</pre>
 <p>RPMs are built on Fedora; most install on openSUSE too, but dependency
 names can differ (notably retro-audio-engine).</p>
 
+<h2>Install (Debian / Ubuntu, apt)</h2>
+<pre>sudo curl -o /etc/apt/sources.list.d/simoesctt.list \
+  https://simoesctt.github.io/packages/simoesctt.list
+sudo apt update
+sudo apt install ferrilint unic tesseract-ctt</pre>
+<p>DEBs are built on Ubuntu (amd64; header/crate packages are arch-all).
+Most install on Debian too, but dependency names can differ (notably
+retro-audio-engine).</p>
+
 <div class="warn">
 <strong>Signing status: unsigned for now.</strong> Until the author adds a
 GPG signing key to the build workflow, packages and repo metadata are not
-signed and <code>simoesctt.repo</code> sets <code>gpgcheck=0</code>. The
+signed, <code>simoesctt.repo</code> sets <code>gpgcheck=0</code> and
+<code>simoesctt.list</code> sets <code>trusted=yes</code>. The
 workflow starts signing automatically once the key secret exists. Verify
 what you install accordingly.
 </div>
@@ -42,6 +52,11 @@ what you install accordingly.
 <h2>RPMs in the current publish</h2>
 <!--BUILT_RPMS-->
 <p>Repository metadata: <a href="rpm/repodata/repomd.xml">rpm/repodata/repomd.xml</a></p>
+
+<h2>DEBs in the current publish</h2>
+<!--BUILT_DEBS-->
+<p>Repository metadata: <a href="deb/dists/stable/Release">deb/dists/stable/Release</a> ·
+<a href="deb/dists/stable/main/binary-amd64/Packages">Packages</a></p>
 
 <h2>Licence</h2>
 <p>Source-available, not open source. Individuals may use this software

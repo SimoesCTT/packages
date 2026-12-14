@@ -1,8 +1,10 @@
-name: Build RPM repo and publish to GitHub Pages
+name: Build RPM + DEB repos and publish to GitHub Pages
 
-# Builds every package in specs/ (one matrix job each, failures isolated),
-# then publishes whatever built as a dnf/zypper repository on GitHub Pages:
+# Builds every package in specs/ as RPM and deb/packages.json as DEB
+# (one matrix job each, failures isolated), then publishes whatever built
+# as dnf/zypper + apt repositories on GitHub Pages:
 #   https://simoesctt.github.io/packages/rpm/
+#   https://simoesctt.github.io/packages/deb/
 # Signing is automatic once a GPG_PRIVATE_KEY secret exists (see README);
 # until then the repo is published unsigned and simoesctt.repo says so.
 
@@ -24,8 +26,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: build ${{ matrix.package }}
+  build-rpm:
+    name: build rpm ${{ matrix.package }}
     runs-on: ubuntu-latest
     container: fedora:latest
     strategy:
@@ -110,9 +112,114 @@ jobs:
               | while IFS= read -r line; do echo "::error::${line//%/%25}"; done || true
           fi
 
+  build-deb:
+    name: build deb ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - ferrilint
+          - unic
+          - tesseract-ctt
+          - constantine
+          - copperlist
+          - the-level
+          - reach
+          - thelevel-rs
+          - drm-vblank-monitor
+          - phase-forge
+          - chronos-pulse
+          - retro-audio-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install build dependencies
+        # One superset for all packages, Debian names. deb/packages.json
+        # carries the per-package Depends; this is the build-time set.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc g++ make pkg-config dpkg-dev \
+            libdrm-dev ocl-icd-opencl-dev opencl-headers \
+            cmake clang libclang-dev libasound2-dev libgme-dev zlib1g-dev \
+            libssl-dev
+
+      - name: Prepare source tree from upstream HEAD
+        # Same vendored tarballs the RPM build uses (prepare-source.py),
+        # extracted back into a tree for scripts/build-deb.py.
+        run: |
+          mkdir -p /tmp/deb-src /tmp/deb-tree /tmp/deb-out
+          python3 scripts/prepare-source.py "${{ matrix.package }}" \
+            --out /tmp/deb-src
+          ls -lh /tmp/deb-src
+          for f in /tmp/deb-src/*.tar.xz; do
+            case "$f" in *-vendor.tar.xz) continue;; esac
+            tar -xf "$f" -C /tmp/deb-tree
+          done
+          # Source1 (vendor) tarball, when present, extracts vendor/ at root;
+          # merge it into the source tree and point cargo at it.
+          for f in /tmp/deb-src/*-vendor.tar.xz; do
+            [ -e "$f" ] || continue
+            mkdir -p /tmp/deb-vendor && tar -xf "$f" -C /tmp/deb-vendor
+          done
+          # Locate the actual source root: single top dir, or flat layout.
+          entries=$(ls /tmp/deb-tree | wc -l)
+          if [ "$entries" = "1" ] && [ -d "/tmp/deb-tree/$(ls /tmp/deb-tree)" ]; then
+            echo "SRC_DIR=/tmp/deb-tree/$(ls /tmp/deb-tree)" >> "$GITHUB_ENV"
+          else
+            echo "SRC_DIR=/tmp/deb-tree" >> "$GITHUB_ENV"
+          fi
+
+      - name: Wire vendored sources (Source1 packages)
+        run: |
+          if [ -d /tmp/deb-vendor/vendor ]; then
+            cp -r /tmp/deb-vendor/vendor "$SRC_DIR/vendor"
+            mkdir -p "$SRC_DIR/.cargo"
+            printf '[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "vendor"\n' \
+              > "$SRC_DIR/.cargo/config.toml"
+          fi
+          ls "$SRC_DIR" | head -30
+
+      - name: Build DEB
+        run: |
+          set -o pipefail
+          python3 scripts/build-deb.py "${{ matrix.package }}" \
+            --source-dir "$SRC_DIR" --out /tmp/deb-out 2>&1 | tee /tmp/build-deb.log
+          ls -lh /tmp/deb-out/*.deb
+
+      - name: Upload DEBs
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.package }}
+          path: /tmp/deb-out/*.deb
+          if-no-files-found: error
+
+      - name: Report outcome
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "### ✅ deb ${{ matrix.package }} built" >> "$GITHUB_STEP_SUMMARY"
+            ls /tmp/deb-out/*.deb | xargs -n1 basename | sed 's/^/- /' \
+              >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "### ❌ deb ${{ matrix.package }} FAILED — see this job's log" \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo "Other packages still publish; fix and re-run." \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 /tmp/build-deb.log >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            { grep -iE 'error|failed|no such|not found|cannot' /tmp/build-deb.log | tail -n 12; tail -n 3 /tmp/build-deb.log; } \
+              | while IFS= read -r line; do echo "::error::${line//%/%25}"; done || true
+          fi
+
   publish:
     name: Publish repo to GitHub Pages
-    needs: build
+    needs: [build-rpm, build-deb]
     if: always()
     runs-on: ubuntu-latest
     container: fedora:latest
@@ -130,8 +237,8 @@ jobs:
 
       - name: Assemble site
         run: |
-          mkdir -p site/rpm
-          cp index.html simoesctt.repo site/
+          mkdir -p site/rpm site/deb/pool/main
+          cp index.html simoesctt.repo simoesctt.list site/
 
       - name: Download built RPMs
         uses: actions/download-artifact@v4
@@ -140,6 +247,14 @@ jobs:
           pattern: rpm-*
           merge-multiple: true
           path: site/rpm
+
+      - name: Download built DEBs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: deb-*
+          merge-multiple: true
+          path: site/deb/pool/main
 
       - name: Sign RPMs (only if GPG_PRIVATE_KEY secret is set)
         env:
@@ -154,6 +269,9 @@ jobs:
           KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
           echo "Signing with key $KEYID"
           gpg --batch --armor --export "$KEYID" > site/RPM-GPG-KEY-simoesctt
+          gpg --batch --export "$KEYID" > site/deb/simoesctt-archive-keyring.gpg
+          sed -i 's|\[trusted=yes\]|[signed-by=/etc/apt/keyrings/simoesctt.gpg]|' \
+            site/simoesctt.list
           for rpm in site/rpm/*.rpm; do
             [ -e "$rpm" ] || continue
             rpmsign --define "_gpg_name $KEYID" --addsign "$rpm"
@@ -168,6 +286,8 @@ jobs:
         run: |
           createrepo_c site/rpm
           ls -lh site/rpm site/rpm/repodata
+          python3 scripts/apt-metadata.py site/deb
+          find site/deb -type f | sort
 
       - name: Sign repository metadata (only if key present)
         env:
@@ -184,12 +304,27 @@ jobs:
           else
             gpg --batch --detach-sign --armor site/rpm/repodata/repomd.xml
           fi
+          # apt: InRelease (clearsigned) + Release.gpg (detached).
+          if [ -n "$GPG_PASSPHRASE" ]; then
+            printf '%s' "$GPG_PASSPHRASE" | gpg --batch --pinentry-mode loopback \
+              --passphrase-fd 0 --clearsign \
+              -o site/deb/dists/stable/InRelease site/deb/dists/stable/Release
+            printf '%s' "$GPG_PASSPHRASE" | gpg --batch --pinentry-mode loopback \
+              --passphrase-fd 0 --detach-sign --armor \
+              -o site/deb/dists/stable/Release.gpg site/deb/dists/stable/Release
+          else
+            gpg --batch --clearsign \
+              -o site/deb/dists/stable/InRelease site/deb/dists/stable/Release
+            gpg --batch --detach-sign --armor \
+              -o site/deb/dists/stable/Release.gpg site/deb/dists/stable/Release
+          fi
 
       - name: Inject built-package list into landing page + summary
         run: |
           python3 - <<'PY'
           import glob, os
           rpms = sorted(os.path.basename(p) for p in glob.glob("site/rpm/*.rpm"))
+          debs = sorted(os.path.basename(p) for p in glob.glob("site/deb/pool/main/*.deb"))
           expected = ["ferrilint","unic","tesseract-ctt","constantine","copperlist",
                       "the-level","reach","thelevel-rs","drm-vblank-monitor",
                       "phase-forge","chronos-pulse","retro-audio-engine"]
@@ -201,7 +336,13 @@ jobs:
           with open("index.html") as f:
               page = f.read()
           with open("site/index.html", "w") as f:
-              f.write(page.replace("<!--BUILT_RPMS-->", html))
+              if debs:
+                  ditem = "\n".join(f"<li><code>{d}</code></li>" for d in debs)
+                  dhtml = f"<ul>\n{ditem}\n</ul>"
+              else:
+                  dhtml = "<p><em>No DEBs in this publish — all builds failed; see Actions log.</em></p>"
+              f.write(page.replace("<!--BUILT_RPMS-->", html)
+                          .replace("<!--BUILT_DEBS-->", dhtml))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write("## Published RPMs\n\n")
               f.write("\n".join(f"- `{r}`" for r in rpms) or "- (none)")
@@ -211,6 +352,12 @@ jobs:
                                     (p == "thelevel-rs" and r.startswith("rust-thelevel-"))
                                     for r in rpms)]
               f.write("\n".join(f"- {p}" for p in missing) or "- (none — all 12 built)")
+              f.write("\n\n## Published DEBs\n\n")
+              f.write("\n".join(f"- `{d}`" for d in debs) or "- (none)")
+              f.write("\n\n## Packages with no DEB in this publish\n\n")
+              dmissing = [p for p in expected
+                          if not any(d.startswith(p + "_") for d in debs)]
+              f.write("\n".join(f"- {p}" for p in dmissing) or "- (none — all 12 built)")
               f.write(f"\n\nSigned: {os.environ.get('signed','no')}\n")
           PY
 
