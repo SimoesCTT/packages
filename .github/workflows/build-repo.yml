@@ -1,0 +1,215 @@
+name: Build RPM repo and publish to GitHub Pages
+
+# Builds every package in specs/ (one matrix job each, failures isolated),
+# then publishes whatever built as a dnf/zypper repository on GitHub Pages:
+#   https://simoesctt.github.io/packages/rpm/
+# Signing is automatic once a GPG_PRIVATE_KEY secret exists (see README);
+# until then the repo is published unsigned and simoesctt.repo says so.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Weekly rebuild so upstream HEAD changes flow into the repo.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - ferrilint
+          - unic
+          - tesseract-ctt
+          - constantine
+          - copperlist
+          - the-level
+          - reach
+          - thelevel-rs
+          - drm-vblank-monitor
+          - phase-forge
+          - chronos-pulse
+          - retro-audio-engine
+    steps:
+      # actions/checkout needs git, which the minimal Fedora image lacks.
+      - name: Install git for checkout
+        run: dnf -y install git
+
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        # One superset for all packages. Specs keep their original
+        # (partly openSUSE-flavoured) BuildRequires names, so rpmbuild
+        # runs with --nodeps and this list is the real dependency set.
+        run: |
+          dnf -y install --skip-unavailable \
+            rpm-build cargo rust gcc gcc-c++ make pkgconf-pkg-config \
+            libdrm-devel opencl-headers ocl-icd-devel \
+            systemd-rpm-macros cargo-rpm-macros \
+            cmake clang clang-libs alsa-lib-devel game-music-emu-devel \
+            zlib-devel tar xz python3 findutils which diffutils
+
+      - name: Prepare source tarballs from upstream HEAD
+        run: |
+          mkdir -p /root/rpmbuild/SOURCES /root/rpmbuild/SPECS
+          python3 scripts/prepare-source.py "${{ matrix.package }}" \
+            --out /root/rpmbuild/SOURCES
+          cp "specs/${{ matrix.package }}.spec" /root/rpmbuild/SPECS/
+          ls -lh /root/rpmbuild/SOURCES
+
+      - name: Build RPM
+        # --nocheck: several %check sections need a GPU render node
+        # (/dev/dri/renderD128) that CI does not have; upstream CI runs
+        # the test suites. This job verifies compilation + packaging.
+        run: |
+          rpmbuild --nodeps --nocheck -bb \
+            "/root/rpmbuild/SPECS/${{ matrix.package }}.spec"
+          find /root/rpmbuild/RPMS -name '*.rpm' -exec ls -lh {} \;
+
+      - name: Upload RPMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-${{ matrix.package }}
+          path: /root/rpmbuild/RPMS/**/*.rpm
+          if-no-files-found: error
+
+      - name: Report outcome
+        if: always()
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "### ✅ ${{ matrix.package }} built" >> "$GITHUB_STEP_SUMMARY"
+            find /root/rpmbuild/RPMS -name '*.rpm' -printf '- %f\n' \
+              >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "### ❌ ${{ matrix.package }} FAILED — see this job's log" \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo "Other packages still publish; fix and re-run." \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish:
+    name: Publish repo to GitHub Pages
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Install git for checkout
+        run: dnf -y install git
+
+      - uses: actions/checkout@v4
+
+      - name: Install publishing tools
+        run: dnf -y install createrepo_c rpm-sign gnupg2 python3
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/rpm
+          cp index.html simoesctt.repo site/
+
+      - name: Download built RPMs
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: rpm-*
+          merge-multiple: true
+          path: site/rpm
+
+      - name: Sign RPMs (only if GPG_PRIVATE_KEY secret is set)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "::warning::No GPG_PRIVATE_KEY secret — publishing UNSIGNED repo. See README 'Signing'."
+            echo "signed=no" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          KEYID=$(gpg --list-secret-keys --with-colons | awk -F: '/^sec/{print $5; exit}')
+          echo "Signing with key $KEYID"
+          gpg --batch --armor --export "$KEYID" > site/RPM-GPG-KEY-simoesctt
+          for rpm in site/rpm/*.rpm; do
+            [ -e "$rpm" ] || continue
+            rpmsign --define "_gpg_name $KEYID" --addsign "$rpm"
+          done
+          # Flip the published .repo file to verified mode.
+          sed -i 's/^gpgcheck=0/gpgcheck=1/; s/^repo_gpgcheck=0/repo_gpgcheck=1/; s|^#gpgkey=|gpgkey=|' \
+            site/simoesctt.repo
+          echo "signed=yes" >> "$GITHUB_ENV"
+          echo "GPG_KEYID=$KEYID" >> "$GITHUB_ENV"
+
+      - name: Generate repository metadata
+        run: |
+          createrepo_c site/rpm
+          ls -lh site/rpm site/rpm/repodata
+
+      - name: Sign repository metadata (only if key present)
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ "$signed" != "yes" ]; then
+            echo "Unsigned publish — skipping repomd signature."
+            exit 0
+          fi
+          if [ -n "$GPG_PASSPHRASE" ]; then
+            printf '%s' "$GPG_PASSPHRASE" | gpg --batch --pinentry-mode loopback \
+              --passphrase-fd 0 --detach-sign --armor \
+              site/rpm/repodata/repomd.xml
+          else
+            gpg --batch --detach-sign --armor site/rpm/repodata/repomd.xml
+          fi
+
+      - name: Inject built-package list into landing page + summary
+        run: |
+          python3 - <<'PY'
+          import glob, os
+          rpms = sorted(os.path.basename(p) for p in glob.glob("site/rpm/*.rpm"))
+          expected = ["ferrilint","unic","tesseract-ctt","constantine","copperlist",
+                      "the-level","reach","thelevel-rs","drm-vblank-monitor",
+                      "phase-forge","chronos-pulse","retro-audio-engine"]
+          if rpms:
+              items = "\n".join(f"<li><code>{r}</code></li>" for r in rpms)
+              html = f"<ul>\n{items}\n</ul>"
+          else:
+              html = "<p><em>No RPMs in this publish — all builds failed; see Actions log.</em></p>"
+          with open("index.html") as f:
+              page = f.read()
+          with open("site/index.html", "w") as f:
+              f.write(page.replace("<!--BUILT_RPMS-->", html))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Published RPMs\n\n")
+              f.write("\n".join(f"- `{r}`" for r in rpms) or "- (none)")
+              f.write("\n\n## Packages with no RPM in this publish\n\n")
+              missing = [p for p in expected
+                         if not any(r.startswith(p + "-") or
+                                    (p == "thelevel-rs" and r.startswith("rust-thelevel-"))
+                                    for r in rpms)]
+              f.write("\n".join(f"- {p}" for p in missing) or "- (none — all 12 built)")
+              f.write(f"\n\nSigned: {os.environ.get('signed','no')}\n")
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
