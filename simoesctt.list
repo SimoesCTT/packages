@@ -1,6 +1,7 @@
 # SimoesCTT packages (author-published, source-available)
-# UNSIGNED until the author adds a GPG signing key (see README "Signing").
-# trusted=yes is required while unsigned; the publish workflow flips this
-# to signed-by=/etc/apt/keyrings/simoesctt.gpg automatically on the first
-# signed publish (download the keyring first, see README).
-deb [trusted=yes] https://simoesctt.github.io/packages/deb stable main
+# GPG-signed by Americo Simoes <amexsimoes@gmail.com>
+# Fingerprint: DDFF 045D EC97 2C14 B118 F5CE F3A0 A3EA B848 1841
+# First install the keyring:
+#   sudo install -d -m 0755 /etc/apt/keyrings
+#   sudo curl -o /etc/apt/keyrings/simoesctt.gpg https://simoesctt.github.io/packages/deb/simoesctt-archive-keyring.gpg
+deb [signed-by=/etc/apt/keyrings/simoesctt.gpg] https://simoesctt.github.io/packages/deb stable main
