@@ -78,8 +78,9 @@ jobs:
         run: |
           # _topdir explicit: Actions sets HOME=/github/home in container
           # jobs, so rpmbuild's default ~/rpmbuild would miss our SOURCES.
+          set -o pipefail
           rpmbuild --define "_topdir /root/rpmbuild" --nodeps --nocheck -bb \
-            "/root/rpmbuild/SPECS/${{ matrix.package }}.spec"
+            "/root/rpmbuild/SPECS/${{ matrix.package }}.spec" 2>&1 | tee /tmp/build.log
           find /root/rpmbuild/RPMS -name '*.rpm' -exec ls -lh {} \;
 
       - name: Upload RPMs
@@ -101,6 +102,9 @@ jobs:
               >> "$GITHUB_STEP_SUMMARY"
             echo "Other packages still publish; fix and re-run." \
               >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 /tmp/build.log >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
 
   publish:

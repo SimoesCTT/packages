@@ -65,12 +65,13 @@ def main():
     if vendor_mode in ("inside", "source1"):
         if not os.path.exists(os.path.join(clone, "Cargo.lock")):
             run(["cargo", "generate-lockfile"], cwd=clone)
-        if not os.path.isdir(os.path.join(clone, "vendor")):
-            # Upstream does not commit a vendor tree: create one now
-            # (the Actions runner has network; the rpm build is offline).
-            run(["cargo", "vendor", "vendor"], cwd=clone)
-        else:
-            print("reusing committed vendor/ tree")
+        # Always vendor fresh from Cargo.lock: committed vendor/ trees
+        # upstream may be stale or incomplete, which breaks --offline
+        # builds. The Actions runner has network; the rpm build is offline.
+        vendor_path = os.path.join(clone, "vendor")
+        if os.path.isdir(vendor_path):
+            shutil.rmtree(vendor_path)
+        run(["cargo", "vendor", "vendor"], cwd=clone)
         if vendor_mode == "inside":
             # Point cargo at the vendored sources. Some specs also write
             # this in %prep; writing it here covers the ones that don't.

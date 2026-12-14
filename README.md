@@ -8,7 +8,7 @@ metadata, and publishes a dnf/zypper repository to GitHub Pages:
 `https://simoesctt.github.io/packages/rpm/`
 
 This replaces Copr/OBS for these projects: no distro build service, no
-distro gatekeepers this repo needs nobody's permission.)
+distro gatekeepers — this repo needs nobody's permission.
 
 ## Install
 
@@ -117,10 +117,9 @@ Instead, [`sources.json`](sources.json) is the manifest and
 [`scripts/prepare-source.py`](scripts/prepare-source.py) does, per package:
 
 1. shallow-clones the upstream SimoesCTT repo at HEAD;
-2. vendors Rust dependencies where the spec builds offline — reusing a
-   committed `vendor/` tree when upstream ships one, otherwise running
-   `cargo vendor` on the runner (which has network; the rpm build itself is
-   offline) — and writes the `.cargo/config.toml` vendored-sources config
+2. vendors Rust dependencies fresh from `Cargo.lock` where the spec
+   builds offline (committed `vendor/` trees upstream may be stale;
+   the runner has network, the rpm build itself is offline) — and writes the `.cargo/config.toml` vendored-sources config
    for specs that don't write it in `%prep`;
 3. strips `.git`, `.github`, committed `target/` build output and nested
    release archives;
