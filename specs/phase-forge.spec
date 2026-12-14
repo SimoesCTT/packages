@@ -26,6 +26,9 @@ This package is published by the author; see LICENSING.md.
 %package -n rust-phase-core-devel
 Summary:        Development library for phase-core crate
 BuildArch:      noarch
+# packages repo: installed Cargo.toml inherits workspace fields; rpm's
+# cargo dependency generator cannot parse it outside the workspace.
+AutoReqProv:    no
 
 %description -n rust-phase-core-devel
 Complex tensor primitives and polar/Cartesian dual-representation for phase-forge.
@@ -33,6 +36,7 @@ Complex tensor primitives and polar/Cartesian dual-representation for phase-forg
 %package -n rust-phase-layers-devel
 Summary:        Development library for phase-layers crate
 BuildArch:      noarch
+AutoReqProv:    no
 
 %description -n rust-phase-layers-devel
 ModReLU activation functions and complex linear rotation weights for phase-forge.
