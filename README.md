@@ -8,9 +8,7 @@ metadata, and publishes a dnf/zypper repository to GitHub Pages:
 `https://simoesctt.github.io/packages/rpm/`
 
 This replaces Copr/OBS for these projects: no distro build service, no
-distro gatekeepers — the author builds and publishes directly to users.
-(Americo says Fedora/Copr banned him after he published ferrilint; whatever
-the venue politics, this repo needs nobody's permission.)
+distro gatekeepers this repo needs nobody's permission.)
 
 ## Install
 
