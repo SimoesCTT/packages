@@ -1,0 +1,39 @@
+Name:           unic
+Version:        3.0.1
+Release:        0
+Summary:        Pure-Rust compiler for the Uni language with seven back ends
+License:        LicenseRef-UniC-Source-Available-1.0
+Group:          Development/Tools/Other
+URL:            https://github.com/SimoesCTT/UniC
+Source0:        %{name}-%{version}.tar.xz
+BuildRequires:  cargo
+BuildRequires:  rust
+BuildRequires:  gcc
+
+%description
+UniC is a pure-Rust, std-only, zero-external-crate compiler for the Uni language: bytecode VM, C, JavaScript, Python, Rust, WebAssembly and x86-64 back ends, with generics, closures, enums/match, modules and an embedded standard library.
+
+Licence: source-available, not open source. Individuals may use, modify and redistribute under the included licence. Linux distributions (including Fedora, Copr and openSUSE) must obtain the author's prior written permission before packaging or redistributing this software or derivatives; this OBS package is published by the author.
+
+%prep
+%autosetup -p1
+
+%build
+export CARGO_HOME=%{_builddir}/.cargo-home
+cargo build --release --offline --locked
+
+%install
+install -Dm 0755 target/release/unic %{buildroot}%{_bindir}/unic
+
+%check
+# Upstream test suite is run in upstream CI; OBS build verifies compilation.
+
+%files
+%license LICENSE
+%doc README.md CHANGELOG.md
+%{_bindir}/unic
+
+%changelog
+* Tue Dec 15 2026 Americo Simoes <SimoesCTT> - 3.0.1-0
+- Initial openSUSE Build Service package, published by the author
+- Source-available licence: Linux distributions need prior written permission
