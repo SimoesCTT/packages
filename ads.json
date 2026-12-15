@@ -1,0 +1,85 @@
+{
+    "policy": {
+        "advertising_id": "none",
+        "note": "Self-served static house ads / direct sponsorship for F-Droid builds only. Paid builds carry no ads. Dismissible per session; no animation, no interstitial in tools, no sound.",
+        "sdk": "none",
+        "tracking": "none"
+    },
+    "publisher": "SimoesCTT",
+    "slots": [
+        {
+            "active": true,
+            "body": "All SimoesCTT Android apps, paid and ad-free. Signed APKs by email.",
+            "dismissible": true,
+            "ends": null,
+            "headline": "Android Bundle \u2014 $29.99",
+            "id": "house-android-bundle",
+            "image": "https://simoesctt.github.io/packages/ads/android-bundle.png",
+            "placement": [
+                "banner",
+                "card"
+            ],
+            "sponsor": "SimoesCTT",
+            "starts": null,
+            "type": "house",
+            "url": "https://buy.stripe.com/8x24gsbuTf8tfsd0nhbbG02?ref=fdroid-android-bundle",
+            "weight": 3
+        },
+        {
+            "active": true,
+            "body": "Android + Linux Pro software in one bundle. Paid, ad-free, yours.",
+            "dismissible": true,
+            "ends": null,
+            "headline": "Everything Bundle \u2014 $79.99",
+            "id": "house-everything-bundle",
+            "image": "https://simoesctt.github.io/packages/ads/everything-bundle.png",
+            "placement": [
+                "banner",
+                "card"
+            ],
+            "sponsor": "SimoesCTT",
+            "starts": null,
+            "type": "house",
+            "url": "https://buy.stripe.com/cNi5kwaqPgcxgwh7PJbbG00?ref=fdroid-everything-bundle",
+            "weight": 2
+        },
+        {
+            "active": true,
+            "body": "Fixed-price hardening, patch and backup audit. Human approves changes.",
+            "dismissible": true,
+            "ends": null,
+            "headline": "Linux Server Audit \u2014 S$499",
+            "id": "house-server-audit",
+            "image": "https://simoesctt.github.io/packages/ads/server-audit.png",
+            "placement": [
+                "banner",
+                "card"
+            ],
+            "sponsor": "SimoesCTT",
+            "starts": null,
+            "type": "house",
+            "url": "https://buy.stripe.com/aFa3co0Qf3pL1BnfibbbG05?ref=fdroid-server-audit",
+            "weight": 2
+        },
+        {
+            "active": true,
+            "body": "One sponsor slot in SimoesCTT F-Droid apps. Flat fee, no tracking.",
+            "dismissible": true,
+            "ends": null,
+            "headline": "Your ad here \u2014 S$50/mo",
+            "id": "sponsor-slot-open",
+            "image": "https://simoesctt.github.io/packages/ads/sponsor-slot.png",
+            "placement": [
+                "banner",
+                "card"
+            ],
+            "sponsor": "SimoesCTT",
+            "starts": null,
+            "type": "sponsor-slot",
+            "url": "https://simoesctt.github.io/packages/ads/?ref=fdroid-sponsor",
+            "weight": 1
+        }
+    ],
+    "updated": "2026-12-16",
+    "version": 1
+}

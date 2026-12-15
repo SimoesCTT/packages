@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sponsor SimoesCTT F-Droid apps — one slot, no tracking</title>
+<meta name="description" content="One self-served sponsor slot in SimoesCTT F-Droid apps. Flat fee from S$50/month, no ad SDK, no tracking, no advertising ID.">
+<style>
+  :root{color-scheme:dark;--bg:#0d1420;--card:#16202f;--line:#2a3a4f;--text:#e8eef5;--muted:#a9b8c8;--accent:#40e0b2;--gold:#ffd65c}
+  *{box-sizing:border-box} body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+  main{max-width:860px;margin:0 auto;padding:40px 20px 64px}
+  h1{font-size:2.1rem;line-height:1.2;margin:.2em 0} h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+  .eyebrow{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+  .lede{font-size:1.15rem;color:var(--muted)} a{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:20px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card img{width:100%;height:auto;border-radius:8px;display:block}
+  .price{font-size:1.7rem;font-weight:800;color:var(--gold)}
+  table{width:100%;border-collapse:collapse;margin:16px 0} th,td{border:1px solid var(--line);padding:10px 12px;text-align:left} th{background:var(--card)}
+  .cta{display:inline-block;background:var(--accent);color:#0c121c;font-weight:800;padding:14px 24px;border-radius:999px;text-decoration:none;margin:10px 0}
+  code{background:#0a0f18;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+  li{margin:.35em 0} .small{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">SimoesCTT · F-Droid sponsorship</p>
+  <h1>Reach privacy-conscious Android users, no tracking.</h1>
+  <p class="lede">SimoesCTT apps on F-Droid: Freedom File Manager (no INTERNET permission, no ads SDK),
+  Phase vibration/sync tools, Mars Clock, CTT Recorder. One sponsor slot, flat fee from
+  <strong>S$50/month</strong>, self-served banner, no advertising ID, no analytics on users.
+  Your creative, our JSON, live in 1 business day. Unsold slots promote our own paid bundles —
+  your slot sits beside a working product, not an ad farm.</p>
+  <p>Benchmarks behind the audience: UniC compiler 7 back ends, ferrilint parallel RPM audit,
+  Constantine 189 tests. Builders read us.</p>
+  <a class="cta" href="mailto:amexsimoes@gmail.com?subject=F-Droid%20sponsorship%20slot">Book the slot — email Americo</a>
+  <p class="small">Reply with app + month, pay by Stripe, send a 40-char headline + link.</p>
+
+  <h2>Current house ads (the slot you would share)</h2>
+  <div class="grid">
+    <div class="card"><img src="android-bundle.png" alt="Android Bundle $29.99 house ad" width="512" height="256"></div>
+    <div class="card"><img src="everything-bundle.png" alt="Everything Bundle $79.99 house ad" width="512" height="256"></div>
+    <div class="card"><img src="server-audit.png" alt="Linux Server Audit S$499 house ad" width="512" height="256"></div>
+    <div class="card"><img src="sponsor-slot.png" alt="Your ad here S$50 per month" width="512" height="256"></div>
+  </div>
+  <p class="small">Live feed: <a href="../ads.json"><code>https://simoesctt.github.io/packages/ads.json</code></a> ·
+  static JSON, bundled fallback in the APK for offline apps.</p>
+
+  <h2>Rate card (launch pricing)</h2>
+  <table>
+    <tr><th>Slot</th><th>Price</th><th>Notes</th></tr>
+    <tr><td>Single app, 1 month</td><td><strong>S$50</strong></td><td>Freedom / Mars Clock / Recorder</td></tr>
+    <tr><td>All eligible apps, 1 month</td><td><strong>S$120</strong></td><td>Bundle, best value</td></tr>
+    <tr><td>All apps, 3 months</td><td><strong>S$300</strong></td><td>Launch sponsor, logo in README</td></tr>
+    <tr><td>Game between-level card (future)</td><td><strong>S$80/mo</strong></td><td>Trump Slingshot / AstroDash when listed</td></tr>
+  </table>
+  <p>Flat fee only — no CPM, no impression guarantees. Small audience at launch; priced for the
+  first sponsors and testimonials, reviewed when F-Droid installs pass 5k/app.</p>
+
+  <h2>How it works</h2>
+  <ol>
+    <li>The F-Droid build shows one small banner/card. No SDK, no tracking, no advertising ID.
+        Paid builds (Stripe / itch / Huawei / RuStore) carry <strong>no ads at all</strong>.</li>
+    <li>Banner content comes from static JSON we control:
+        <code>https://simoesctt.github.io/packages/ads.json</code>, with a bundled fallback for offline apps.</li>
+    <li>You buy a slot for a fixed period, pay by Stripe, send text + link + image.
+        We put your creative in the JSON. Done — no server rent, no ad-network cut.</li>
+    <li>Unsold slot = house ad for SimoesCTT paid bundles / sysadmin Audit. The slot is never empty.</li>
+    <li>Measurement is honest: no per-user tracking. You get slot live dates, the apps carrying it,
+        public F-Droid download counts, and clicks via your own UTM/ref link.
+        We do <strong>not</strong> promise impressions we cannot count.</li>
+  </ol>
+
+  <h2>Inventory &amp; format</h2>
+  <ul>
+    <li>Apps: Freedom File Manager, Mars Clock, CTT Recorder, CTT NS Solver, PhaseScope,
+        PhaseFlow, PhaseVib, MedPhase.</li>
+    <li>Sponsor placements: Freedom, Mars Clock, Recorder (banner/home card). Phase trio +
+        MedPhase + NS Solver: About-page card only, house/donate first — no third-party banner
+        unless dev-tool relevant and approved.</li>
+    <li>1 slot per app, rotating max 3 sponsors + house. Creative: headline ≤40 chars,
+        body ≤90 chars, 512×256 PNG or text-only, 1 HTTPS link.</li>
+    <li>Dismissible per session. No animation, no interstitial in tools, no sound.</li>
+  </ul>
+
+  <h2>Rules</h2>
+  <ul>
+    <li>Sponsor link must not add a tracking SDK; landing page HTTPS.</li>
+    <li>No crypto, gambling, adult, or medical claims. Every sponsor is approved by Americo.</li>
+    <li>The <code>Ads</code> anti-feature is declared in F-Droid metadata with a description disclosure:
+        self-served ads, no tracking, no ad SDK, no advertising ID. No AdMob, ever — F-Droid bans
+        proprietary ad SDKs and so do we.</li>
+  </ul>
+
+  <h2>Book it</h2>
+  <p>Email <a href="mailto:amexsimoes@gmail.com?subject=F-Droid%20sponsorship%20slot">amexsimoes@gmail.com</a>
+  with the app and month you want. Payment is a Stripe payment link or invoice on the Singapore
+  SimoesCTT account, created when we agree the slot — no dead links. Your creative goes live in
+  <code>ads.json</code> within 1 business day of payment, with a confirmation email stating live dates.</p>
+  <p class="small">Honest expectations: at launch this is a small, builder-heavy audience. The real
+  money path for us is house ads converting to paid bundles; sponsorship is proof of audience at a
+  fair flat price. We will never oversell impressions.</p>
+</main>
+</body>
+</html>
