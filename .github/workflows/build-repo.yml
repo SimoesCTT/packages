@@ -240,6 +240,8 @@ jobs:
         run: |
           mkdir -p site/rpm site/deb/pool/main
           cp index.html simoesctt.repo simoesctt.list site/
+          cp ads.json site/ 2>/dev/null || true
+          cp -r ads site/ 2>/dev/null || true
           cp RPM-GPG-KEY-simoesctt site/ 2>/dev/null || true
           cp simoesctt-archive-keyring.gpg site/deb/ 2>/dev/null || true
 
