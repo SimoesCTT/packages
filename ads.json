@@ -63,10 +63,10 @@
         },
         {
             "active": true,
-            "body": "One sponsor slot in SimoesCTT F-Droid apps. Flat fee, no tracking.",
+            "body": "Advertise on CTT Wire Football/Cricket/Politics/War hourly news. Flat fee, no tracking.",
             "dismissible": true,
             "ends": null,
-            "headline": "Your ad here \u2014 S$50/mo",
+            "headline": "Your ad here \u2014 CTT Media S$120/mo",
             "id": "sponsor-slot-open",
             "image": "https://simoesctt.github.io/packages/ads/sponsor-slot.png",
             "placement": [
@@ -76,10 +76,10 @@
             "sponsor": "SimoesCTT",
             "starts": null,
             "type": "sponsor-slot",
-            "url": "https://simoesctt.github.io/packages/ads/?ref=fdroid-sponsor",
+            "url": "https://simoesctt.github.io/packages/ads/ctt-wire/?ref=ctt-media",
             "weight": 1
         }
     ],
-    "updated": "2026-12-16",
+    "updated": "2026-12-17",
     "version": 1
 }
